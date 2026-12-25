@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3f7b9f">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Lyrics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap">
+<style>
+:root { --bg: #3f7b9f; --pad: 28px; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: var(--bg); color: #fff; transition: background-color .9s ease;
+  font-family: Figtree, -apple-system, system-ui, "Kohinoor Devanagari", "Noto Sans Devanagari", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+#app { height: 100vh; height: 100dvh; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+
+header { display: flex; align-items: center; gap: 12px; padding: 12px 20px 8px; }
+.round { flex: none; width: 44px; height: 44px; border-radius: 50%; background: rgb(0 0 0 / .28);
+  display: grid; place-items: center; }
+.round svg { width: 21px; height: 21px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.meta { flex: 1; min-width: 0; text-align: center; line-height: 1.3; }
+.meta b, .meta span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta b { font-size: 16px; font-weight: 700; }
+.meta span { font-size: 15px; font-weight: 500; }
+
+main { position: relative; flex: 1; min-height: 0; }
+#lyrics { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 32px var(--pad) 55vh;
+  -webkit-mask-image: linear-gradient(transparent, #000 56px, #000 calc(100% - 72px), transparent);
+          mask-image: linear-gradient(transparent, #000 56px, #000 calc(100% - 72px), transparent); }
+#lyrics::-webkit-scrollbar { display: none; }
+.line { display: block; width: 100%; padding: 7px 0; text-align: left; font-size: clamp(25px, 6.9vw, 36px);
+  font-weight: 700; line-height: 1.22; letter-spacing: -.015em; color: #000; overflow-wrap: anywhere;
+  transition: color .22s ease; }
+.line.sung, .static .line { color: #fff; }
+.static .line { cursor: default; font-size: clamp(21px, 5.6vw, 28px); }
+
+#follow { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 12px 20px;
+  border-radius: 99px; background: #fff; color: #000; font-weight: 700; font-size: 15px; white-space: nowrap; }
+
+footer { padding: 6px var(--pad) 16px; }
+#hint { text-align: center; font-weight: 700; font-size: 16px; padding: 10px 0 14px; }
+#seek { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 28px; background: none; --p: 0%; }
+#seek::-webkit-slider-runnable-track { height: 4px; border-radius: 4px;
+  background: linear-gradient(to right, #fff var(--p), rgb(255 255 255 / .3) var(--p)); }
+#seek::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; }
+#seek::-moz-range-track { height: 4px; border-radius: 4px; background: rgb(255 255 255 / .3); }
+#seek::-moz-range-progress { height: 4px; border-radius: 4px; background: #fff; }
+#seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; background: #fff; }
+.times { display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.controls { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 2px; }
+.nudge { min-width: 84px; height: 44px; border-radius: 99px; background: rgb(0 0 0 / .28); font-size: 15px; font-weight: 700; }
+#play { width: 56px; height: 56px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+#play svg { width: 24px; height: 24px; fill: #000; }
+
+#panel { position: absolute; inset: 0; overflow-y: auto; padding: 24px var(--pad); display: flex; flex-direction: column; justify-content: center; }
+#panel h1 { font-size: clamp(27px, 7.4vw, 38px); font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+#panel p { margin-top: 10px; font-size: 17px; font-weight: 500; line-height: 1.4; }
+#panel form { margin-top: 24px; display: grid; gap: 12px; }
+#panel label { font-size: 15px; font-weight: 700; display: grid; gap: 6px; }
+#panel input { height: 50px; padding: 0 16px; border: 0; border-radius: 10px; background: #fff; color: #000; font-size: 17px; font-weight: 500; width: 100%; }
+.primary { height: 52px; border-radius: 99px; background: #000; font-weight: 700; font-size: 17px; margin-top: 6px; }
+#demo { margin-top: 10px; height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="round" id="search" aria-label="Search another song"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+    <div class="meta"><b id="title">Lyrics</b><span id="artist"></span></div>
+    <button class="round" id="version" aria-label="Try another version of these lyrics" hidden><svg viewBox="0 0 24 24"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg></button>
+    <a class="round" id="ytm" aria-label="Open in YouTube Music" hidden><svg viewBox="0 0 24 24"><path d="M9 5H5v14h14v-4M13 4h7v7M20 4l-9 9"/></svg></a>
+  </header>
+  <main>
+    <div id="lyrics" hidden></div>
+    <button id="follow" hidden>Back to current line</button>
+    <section id="panel">
+      <h1 id="pTitle">Find a song</h1><p id="pText" role="status"></p>
+      <form id="form">
+        <label>Song title<input id="fTitle" required autocomplete="off"></label>
+        <label>Artist<input id="fArtist" autocomplete="off"></label>
+        <button class="primary">Show lyrics</button>
+      </form>
+      <button id="demo">Try the demo</button>
+    </section>
+  </main>
+  <footer id="footer" hidden>
+    <p id="hint" role="status">Tap the line you’re hearing</p>
+    <div id="player" hidden>
+      <input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="Position in song">
+      <div class="times"><span id="elapsed">0:00</span><span id="remain">-0:00</span></div>
+      <div class="controls">
+        <button class="nudge" id="back" aria-label="Lyrics half a second later">− 0.5s</button>
+        <button id="play" aria-label="Pause"><svg viewBox="0 0 24 24"><path id="playIcon" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+        <button class="nudge" id="fwd" aria-label="Lyrics half a second earlier">+ 0.5s</button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const TAP_DELAY = 0.35;   // seconds between hearing a line start and tapping it
+const ANCHOR = 0.42;      // where the current line sits, as a share of the lyric area
+
+let song = { title: "", artist: "" }, versions = [], vIndex = 0, lines = [], els = [], duration = 0;
+let startedAt = null, pausedAt = null;   // song position = Date.now() - startedAt
+let current = -2, following = true, request = 0;
+
+/* ---------- Clock ---------- */
+const position = () => pausedAt ?? (startedAt === null ? null : (Date.now() - startedAt) / 1000);
+function setPosition(t) {
+  t = Math.max(0, Math.min(t, duration));
+  if (pausedAt !== null) pausedAt = t; else startedAt = Date.now() - t * 1000;
+  $("player").hidden = false; $("hint").hidden = true;
+  tick();
+}
+function setPaused(p) {
+  const t = position(); if (t === null) return;
+  if (p) pausedAt = t; else { pausedAt = null; startedAt = Date.now() - t * 1000; }
+  $("play").setAttribute("aria-label", p ? "Play" : "Pause");
+  $("playIcon").setAttribute("d", p ? "M7 4l13 8-13 8z" : "M6 4h4v16H6zM14 4h4v16h-4z");
+  p ? releaseWake() : keepAwake();
+}
+const clock = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+function tick() {
+  const t = position(); if (t === null || !lines.length) return;
+  if (t >= duration && pausedAt === null) { startedAt = Date.now() - duration * 1000; setPaused(true); }
+  let i = -1; while (i + 1 < lines.length && lines[i + 1].t <= t) i++;
+  if (i !== current) {
+    current = i;
+    els.forEach((el, n) => { el.classList.toggle("sung", n <= i); n === i ? el.setAttribute("aria-current", "true") : el.removeAttribute("aria-current"); });
+    if (following) scrollToCurrent();
+  }
+  const pct = duration ? t / duration * 100 : 0;
+  $("seek").value = pct; $("seek").style.setProperty("--p", pct + "%");
+  $("seek").setAttribute("aria-valuetext", clock(t));
+  $("elapsed").textContent = clock(t); $("remain").textContent = "-" + clock(duration - Math.round(t));
+}
+setInterval(tick, 80);
+
+/* ---------- Following ---------- */
+function scrollToCurrent() {
+  const el = els[Math.max(0, current)]; if (!el) return;
+  const box = $("lyrics");
+  box.scrollTo({ top: el.offsetTop - box.clientHeight * ANCHOR,
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+function setFollow(on) {
+  following = on;
+  $("follow").hidden = on || position() === null;
+  if (on) scrollToCurrent();
+}
+for (const ev of ["touchmove", "wheel"]) $("lyrics").addEventListener(ev, () => { if (position() !== null) setFollow(false); }, { passive: true });
+$("follow").onclick = () => setFollow(true);
+
+/* ---------- Screen stays on ---------- */
+let wake = null;
+async function keepAwake() { try { wake ??= await navigator.wakeLock.request("screen"); wake.onrelease = () => wake = null; } catch {} }
+function releaseWake() { wake?.release().catch(() => {}); wake = null; }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && position() !== null && pausedAt === null) { keepAwake(); tick(); } });
+
+/* ---------- Finding lyrics ---------- */
+const clean = s => s.replace(/\s*[\(\[][^)\]]*[\)\]]/g, "").replace(/\s+-\s+.*(remaster|version|edit|from|mix|live).*$/i, "").trim() || s;
+const words = s => new Set((s || "").toLowerCase().normalize("NFKC").match(/[\p{L}\p{M}\p{N}]+/gu) || []);
+function overlap(a, b) { a = words(a); b = words(b); if (!a.size || !b.size) return 0; let n = 0; a.forEach(w => b.has(w) && n++); return n / Math.min(a.size, b.size); }
+
+async function getJSON(url) {
+  const c = new AbortController(), timer = setTimeout(() => c.abort(), 15000);
+  try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+  finally { clearTimeout(timer); }
+}
+async function findLyrics(title, artist) {
+  const short = clean(title), lead = artist.split(/,|&| feat\.? | ft\.? /i)[0].trim();
+  const tries = [{ track_name: title, artist_name: artist }, { track_name: short, artist_name: lead }, { q: (short + " " + lead).trim() }];
+  const seen = new Set(), found = []; let failed = null, answered = false;
+  for (const params of tries) {
+    for (const k in params) if (!params[k]) delete params[k];
+    const url = "https://lrclib.net/api/search?" + new URLSearchParams(params);
+    if (seen.has(url)) continue; seen.add(url);
+    try {
+      const list = await getJSON(url); answered = true;
+      for (const r of list) {
+        const ts = overlap(short, clean(r.trackName || "")), as = lead ? overlap(lead, r.artistName) : 1;
+        if (ts < .6 || seen.has(r.id) || !(r.syncedLyrics || r.plainLyrics)) continue;
+        // A different artist is only accepted for an exact title: film songs are often credited to someone else.
+        const same = [...words(short)].sort().join() === [...words(clean(r.trackName || ""))].sort().join();
+        if (as < .5 && !same) continue;
+        seen.add(r.id);
+        found.push({ ...r, score: (r.syncedLyrics ? 4 : 0) + ts + as * 5 + (same ? 1 : 0) });
+      }
+    } catch (e) { failed = e; }
+    if (found.some(r => r.syncedLyrics && r.score > 9)) break;
+  }
+  if (!found.length && failed && !answered) throw failed;
+  found.sort((a, b) => b.score - a.score);
+  const uniq = [], texts = new Set();
+  for (const r of found) { const k = r.syncedLyrics || r.plainLyrics; if (!texts.has(k)) { texts.add(k); uniq.push(r); } }
+  return uniq.slice(0, 8);
+}
+function parseLRC(text) {
+  const out = [], off = +(text.match(/\[offset:\s*([+-]?\d+)\]/i)?.[1] || 0) / 1000;
+  for (const raw of text.split(/\r?\n/)) {
+    const stamps = [...raw.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)]; if (!stamps.length) continue;
+    const words = raw.replace(/\[[^\]]*\]/g, "").replace(/<\d+:[\d.]+>/g, "").trim();
+    for (const m of stamps) out.push({ t: Math.max(0, +m[1] * 60 + parseFloat(m[2].replace(":", ".")) - off), text: words || "♪" });
+  }
+  out.sort((a, b) => a.t - b.t);
+  if (out[0]?.t > 4) out.unshift({ t: 0, text: "♪" });
+  return out.filter((l, i) => !(l.text === "♪" && out[i - 1]?.text === "♪"));
+}
+
+/* ---------- Colour: dominant hue of the cover, muted ----------
+   Lightness is solved so that black and white text both read on it (about 4.5:1 each). */
+const lum = ([r, g, b]) => [r, g, b].reduce((s, v, i) => { v /= 255; return s + [.2126, .7152, .0722][i] * (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); }, 0);
+function hsl(h, s, l) { const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; }
+function mutedColor(h, s) {
+  s = s < .08 ? s : Math.min(.44, Math.max(.2, s * .7));
+  let lo = 0, hi = 1; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; lum(hsl(h, s, m)) < .179 ? lo = m : hi = m; }
+  return "#" + hsl(h, s, lo).map(v => v.toString(16).padStart(2, "0")).join("");
+}
+function dominant(px) {
+  const bins = Array.from({ length: 24 }, () => ({ w: 0, x: 0, y: 0, s: 0 })); let colored = 0, total = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+    total++; if (d < .07 || l < .07 || l > .95) continue;
+    const s = d / (1 - Math.abs(2 * l - 1)), h = 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4);
+    const bin = bins[Math.floor(h / 15) % 24], w = .3 + d; colored++;
+    bin.w += w; bin.x += w * Math.cos(h * Math.PI / 180); bin.y += w * Math.sin(h * Math.PI / 180); bin.s += w * s;
+  }
+  if (colored < total * .06) return [0, 0];
+  let best = 0, top = -1;
+  for (let i = 0; i < 24; i++) { const v = bins[i].w + .6 * (bins[(i + 1) % 24].w + bins[(i + 23) % 24].w); if (v > top) { top = v; best = i; } }
+  const b = bins[best].w ? bins[best] : bins[(best + 1) % 24];
+  return [(Math.atan2(b.y, b.x) * 180 / Math.PI + 360) % 360, b.s / b.w];
+}
+function setBg(c) { document.documentElement.style.setProperty("--bg", c); document.querySelector("meta[name=theme-color]").content = c; }
+function jsonp(url) {
+  return new Promise((ok, no) => {
+    const name = "cb" + Math.random().toString(36).slice(2), s = document.createElement("script");
+    const end = (f, v) => { clearTimeout(timer); s.remove(); window[name] = () => {}; f(v); };
+    const timer = setTimeout(() => end(no, new Error("timeout")), 7000);
+    window[name] = d => end(ok, d); s.onerror = () => end(no, new Error("blocked"));
+    s.src = url + "&callback=" + name; document.head.append(s);
+  });
+}
+function colorOf(src) {
+  return new Promise((ok, no) => {
+    const img = new Image(); img.crossOrigin = "anonymous"; img.onerror = () => no(new Error("image")); setTimeout(() => no(new Error("timeout")), 8000);
+    img.onload = () => { try {
+      const c = document.createElement("canvas"); c.width = c.height = 48; const x = c.getContext("2d");
+      x.drawImage(img, 0, 0, 48, 48); ok(mutedColor(...dominant(x.getImageData(0, 0, 48, 48).data)));
+    } catch (e) { no(e); } };
+    img.src = src;
+  });
+}
+async function paintFromCover(title, artist, id) {
+  const q = encodeURIComponent((clean(title) + " " + artist).trim());
+  const sources = [
+    async () => (await jsonp(`https://itunes.apple.com/search?term=${q}&entity=song&limit=5&country=IN`)).results.map(r => [r.trackName, r.artistName, r.artworkUrl100]),
+    async () => (await jsonp(`https://api.deezer.com/search?q=${q}&limit=5&output=jsonp`)).data.map(r => [r.title, r.artist.name, r.album.cover_medium]),
+  ];
+  for (const get of sources) try {
+    const hits = (await get()).filter(h => h[2] && overlap(clean(title), clean(h[0])) >= .6);
+    hits.sort((a, b) => overlap(artist, b[1]) - overlap(artist, a[1]));
+    if (!hits.length) continue;
+    const c = await colorOf(hits[0][2]); if (id === request) setBg(c); return;
+  } catch {}
+  // No cover reachable: a steady muted colour for this song
+  let h = 0; for (const ch of title + artist) h = (h * 31 + ch.codePointAt(0)) % 360;
+  if (id === request) setBg(mutedColor(h, .5));
+}
+
+/* ---------- Screens ---------- */
+function panel(title, text, { form = true, demo = false } = {}) {
+  $("panel").hidden = false; $("lyrics").hidden = $("footer").hidden = $("follow").hidden = $("version").hidden = true;
+  $("pTitle").textContent = title; $("pText").textContent = text; $("form").hidden = !form; $("demo").hidden = !demo;
+  $("fTitle").value = song.title; $("fArtist").value = song.artist;
+}
+function reset() { startedAt = pausedAt = null; current = -2; following = true; lines = []; els = []; releaseWake(); }
+function showVersion(i) {
+  reset(); vIndex = i; const v = versions[i], synced = !!v.syncedLyrics;
+  lines = synced ? parseLRC(v.syncedLyrics) : [];
+  const timed = lines.length > 0;
+  const rows = timed ? lines : (v.plainLyrics || "").split(/\r?\n/).filter(s => s.trim()).map(text => ({ text }));
+  duration = Math.max(v.duration || 0, (lines.at(-1)?.t || 0) + 5);
+  const box = $("lyrics"); box.className = timed ? "" : "static";
+  els = rows.map((l, n) => {
+    const el = document.createElement(timed ? "button" : "p"); el.className = "line"; el.textContent = l.text; el.dir = "auto";
+    if (timed) el.onclick = () => { if (pausedAt !== null) setPaused(false); setPosition(l.t + TAP_DELAY); setFollow(true); keepAwake(); };
+    return el;
+  });
+  box.replaceChildren(...els);
+  $("panel").hidden = $("follow").hidden = true; box.hidden = $("footer").hidden = false; box.scrollTop = 0;
+  $("player").hidden = true; $("hint").hidden = false;
+  $("hint").textContent = timed ? "Tap the line you’re hearing" : "These lyrics aren’t time-synced";
+  $("version").hidden = versions.length < 2;
+  setPaused(false);
+}
+async function load(title, artist) {
+  const id = ++request; reset(); song = { title, artist };
+  $("title").textContent = title; $("artist").textContent = artist; document.title = title + " · Lyrics";
+  $("ytm").href = "https://music.youtube.com/search?q=" + encodeURIComponent((title + " " + artist).trim()); $("ytm").hidden = false;
+  panel("Finding lyrics…", "", { form: false });
+  paintFromCover(title, artist, id);
+  try {
+    const found = await findLyrics(title, artist); if (id !== request) return;
+    if (!found.length) return panel("No lyrics found", "Check the spelling, or try just the song title.");
+    versions = found; showVersion(0);
+  } catch { if (id === request) panel("Couldn’t reach the lyrics database", "Check your connection, then try again."); }
+}
+function demo() {
+  request++; song = { title: "Demo", artist: "Placeholder words" };
+  $("title").textContent = song.title; $("artist").textContent = song.artist; $("ytm").hidden = true;
+  const text = ["This is the opening line", "It turns white when it’s sung", "Everything ahead stays black", "", "The page keeps moving along", "One line after another", "Scroll away if you want to", "Then jump right back in", "Tap any line to sync again", "Use the buttons to nudge it", "", "The colour comes from the cover", "Kept muted so both can read", "Nearly at the end now", "And that’s the demo"];
+  versions = [{ duration: 48, syncedLyrics: text.map((s, i) => `[00:${String(i * 3).padStart(2, "0")}.00]${s}`).join("\n") }];
+  setBg(mutedColor(202, .62)); showVersion(0);
+}
+
+/* ---------- Controls ---------- */
+$("play").onclick = () => { if (pausedAt !== null && pausedAt >= duration) { pausedAt = 0; following = true; } setPaused(pausedAt === null); tick(); };
+$("back").onclick = () => setPosition(position() - .5);
+$("fwd").onclick = () => setPosition(position() + .5);
+$("seek").oninput = e => { setPosition(e.target.value / 100 * duration); setFollow(true); };
+$("version").onclick = () => showVersion((vIndex + 1) % versions.length);
+$("search").onclick = () => { request++; reset(); panel("Find a song", ""); $("fTitle").select(); };
+$("form").onsubmit = e => { e.preventDefault(); document.activeElement.blur(); load($("fTitle").value.trim(), $("fArtist").value.trim()); };
+$("demo").onclick = demo;
+
+/* ---------- Start: index.html?s=Title ~~ Artist ---------- */
+const params = new URLSearchParams(location.search);
+const [t0, a0 = ""] = (params.get("s") || "").split("~~").map(s => s.trim());
+if (t0) load(t0, a0); else panel("Find a song", "", { demo: true });
+</script>
+</body>
+</html>
